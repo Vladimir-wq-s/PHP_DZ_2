@@ -6,6 +6,8 @@ use App\Http\Requests\CategoryStoreRequest;
 use App\Http\Requests\CategoryUpdateRequest;
 use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CategoryController extends Controller
@@ -22,14 +24,18 @@ class CategoryController extends Controller
         return view('category.create');
     }
 
-    public function store(CategoryStoreRequest $categoryStoreRequest)
+    // Изменили этот метод: добавили транзакцию и генерацию слага
+    public function store(CategoryStoreRequest $categoryStoreRequest): RedirectResponse
     {
-        $newCategory = new Category();
-        $newCategory->name = $categoryStoreRequest->name;
-        $newCategory->is_active = $categoryStoreRequest->is_active;
-        $newCategory->save();
+        $validated = $categoryStoreRequest->validated();
 
-        return redirect()->route('categories.edit', $newCategory->id);
+        // Оборачиваем в транзакцию базы данных (выполнение ДЗ)
+        DB::transaction(function () use ($validated) {
+            $validated['slug'] = Str::slug($validated['name']);
+            Category::create($validated);
+        });
+
+        return redirect()->route('categories.index')->with('success', 'Категория создана через транзакцию!');
     }
 
     public function edit(Category $category): View

@@ -105,7 +105,7 @@ class ProductController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            // Удаляем старое изображение
+            // Удаление старого изображения
             if ($product->image && file_exists(public_path($product->image))) {
                 unlink(public_path($product->image));
             }
@@ -133,7 +133,7 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
-        // Удаляем изображение
+        // Удаление изображения
 //        if ($product->image && file_exists(public_path($product->image))) {
 //            unlink(public_path($product->image));
 //        }
