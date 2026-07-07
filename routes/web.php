@@ -10,12 +10,17 @@ use Illuminate\Support\Facades\Route;
 // Главная страница
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// Корзина
+// Корзина покупателя
 Route::get('/basket', [BasketController::class, 'index'])->name('basket');
+
+// Новое ДЗ: Маршруты для софт-делайт (мягкого удаления продуктов)
+// Обязательно идут ПЕРЕД Route::resource
+Route::get('products/trashed', [ProductController::class, 'trashed'])->name('products.trashed');
+Route::post('products/{id}/restore', [ProductController::class, 'restore'])->name('products.restore');
 
 // Ресурсные CRUD маршруты для Продуктов и Категорий
 Route::resource('products', ProductController::class);
 Route::resource('categories', CategoryController::class);
 
-// Финал ДЗ: Добавили ресурсные CRUD маршруты для Брендов одной строкой
+// Финал прошлого ДЗ: Ресурсные CRUD маршруты для Брендов
 Route::resource('brands', BrandController::class);

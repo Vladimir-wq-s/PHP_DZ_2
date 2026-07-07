@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class ProductController extends Controller
 {
@@ -55,7 +57,6 @@ class ProductController extends Controller
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ]);
 
-        // Обработка изображения
         if ($request->hasFile('image')) {
             $image = $request->file('image');
             $imageName = $image->store('products', 'public');
@@ -74,7 +75,7 @@ class ProductController extends Controller
             DB::rollBack();
             Log::critical($exception->getMessage());
 
-            if (File::exists($validated['image'])) {
+            if (isset($validated['image']) && File::exists($validated['image'])) {
                 File::delete($validated['image']);
             }
             return redirect()->back();
@@ -105,7 +106,6 @@ class ProductController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            // Удаление старого изображения
             if ($product->image && file_exists(public_path($product->image))) {
                 unlink(public_path($product->image));
             }
@@ -131,16 +131,34 @@ class ProductController extends Controller
             ->with('success', 'Продукт успешно обновлен!');
     }
 
-    public function destroy(Product $product)
+    // Мягкое удаление (Мягко скрывает продукт из базы данных)
+    public function destroy(Product $product): RedirectResponse
     {
-        // Удаление изображения
-//        if ($product->image && file_exists(public_path($product->image))) {
-//            unlink(public_path($product->image));
-//        }
-
-        $product->delete();
+        $product->delete(); // Благодаря SoftDeletes заполнит только поле deleted_at
 
         return redirect()->route('products.index')
-            ->with('success', 'Продукт успешно удален!');
+            ->with('success', 'Продукт успешно перемещен в корзину удаленных!');
+    }
+
+    // Новое ДЗ: Вывести список всех мягко удаленных продуктов
+    public function trashed(): View
+    {
+        // Метод onlyTrashed() выбирает из базы только записи с заполненным deleted_at
+        $products = Product::onlyTrashed()->paginate(self::PER_PAGE);
+
+        return view('products.trashed', compact('products'));
+    }
+
+    // Новое ДЗ: Восстановление мягко удаленного продукта
+    public function restore(string $id): RedirectResponse
+    {
+        // Находим продукт среди удаленных по его ID
+        $product = Product::onlyTrashed()->findOrFail($id);
+
+        // Метод restore() очищает поле deleted_at, возвращая товар в каталог
+        $product->restore();
+
+        return redirect()->route('products.index')
+            ->with('success', 'Продукт успешно восстановлен!');
     }
 }
